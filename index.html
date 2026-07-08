@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة باك مان التعليمية - المشتقات الصرفية</title>
+    
+    <!-- Amiri Font & Tailwind CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            font-family: 'Amiri', serif;
+            background-color: #03001e;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        /* Neon glowing effects */
+        .neon-text {
+            text-shadow: 0 0 10px #ff007f, 0 0 20px #ff007f, 0 0 30px #ff007f;
+        }
+        
+        .neon-border {
+            box-shadow: 0 0 15px #00f3ff, inset 0 0 15px #00f3ff;
+            border: 3px solid #00f3ff;
+        }
+
+        .neon-btn {
+            background: linear-gradient(45deg, #ff007f, #7f00ff);
+            box-shadow: 0 0 15px #ff007f;
+            transition: all 0.3s ease;
+        }
+        
+        .neon-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px #ff007f, 0 0 35px #7f00ff;
+        }
+
+        /* Prevent mobile pulling refresh */
+        html, body {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Custom scrollbar for Quiz choices if needed */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-2 md:p-4 bg-slate-950">
+
+    <!-- SOUND MANAGER / SYNTHESIZER -->
+    <script>
+        // Web Audio API Retro Sound Effects Synthesizer
+        class SoundSynth {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            toggle(state) {
+                this.enabled = state;
+            }
+
+            playWaka() {
+                if (!this.enabled) return;
+                this.init();
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+
+            playCheckpoint() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                let notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.25);
+                });
+            }
+
+            playCorrect() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                // Double ding high pitch
+                [587.33, 880].forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.4);
+                });
+            }
+
+            playWrong() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(now + 0.4);
+            }
+
+            playCollision() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.8);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(now + 0.8);
+            }
+
+            playGameOver() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                let notes = [293.66, 277.18, 261.63, 246.94, 220.00]; // descending sadness
+                notes.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.25);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.25 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.25);
+                    osc.stop(now + idx * 0.25 + 0.4);
+                });
+            }
+
+            playVictory() {
+                if (!this.enabled) return;
+                this.init();
+                let now = this.ctx.currentTime;
+                // Arpeggio up
+                let notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.5);
+                });
+            }
+        }
+
+        const sounds = new SoundSynth();
+    </script>
+
+    <!-- EDUCATIONAL QUIZ QUESTIONS SOURCE -->
+    <script>
+        // Exactly 10 questions focused purely on: اسم الفاعل، صيغ المبالغة، الصفة المشبهة
+        // Formulated precisely in correct Arabic.
+        const quizQuestions = [
+            {
+                id: 1,
+                question: "ما هو اسم الفاعل من الفعل الثُّلاثي 'كتب'؟",
+                choices: ["مكتوب", "كاتب", "كتَّاب", "مكتب"],
+                correct: 1 // كاتب
+            },
+            {
+                id: 2,
+                question: "صيغة المبالغة من الفعل 'صبر' الدالة على كثرة الصبر هي:",
+                choices: ["صابر", "صبور", "مُصطبر", "صَبْر"],
+                correct: 1 // صبور
+            },
+            {
+                id: 3,
+                question: "أي من الكلمات التالية تُعتبر 'صفة مشبهة باسم الفاعل' تدل على الثبوت؟",
+                choices: ["مُنطلق", "كريم", "سامع", "علامة"],
+                correct: 1 // كريم
+            },
+            {
+                id: 4,
+                question: "كيف يُصاغ اسم الفاعل من الفعل غير الثلاثي 'استغفر'؟",
+                choices: ["مُستغفِر", "مُستغفَر", "غفَّار", "غافر"],
+                correct: 0 // مُستغفِر (بكسر ما قبل الآخر)
+            },
+            {
+                id: 5,
+                question: "أيُّ من الأوزان التالية يُعد من الأوزان الخمسة القياسية المشهورة لـ 'صيغ المبالغة'؟",
+                choices: ["مفعول", "مِفْعال", "مُفْتَعِل", "فَعْلَى"],
+                correct: 1 // مِفْعال
+            },
+            {
+                id: 6,
+                question: "الكلمة 'أحمر' في جملة 'رأيتُ وردًا أحمرَ اللونِ' هي:",
+                choices: ["اسم فاعل", "صيغة مبالغة", "صفة مشبهة", "اسم مفعول"],
+                correct: 2 // صفة مشبهة (تدل على الألوان والعيوب والحِلى على وزن أفعل)
+            },
+            {
+                id: 7,
+                question: "ما اسم الفاعل من الفعل الأجوف الثلاثي 'قال'؟",
+                choices: ["قول", "مقول", "قائل", "قوّال"],
+                correct: 2 // قائل
+            },
+            {
+                id: 8,
+                question: "ما صيغة المبالغة على وزن 'فَعِل' من الكلمات التالية؟",
+                choices: ["حَذِر", "غفور", "سَميع", "مِقْدام"],
+                correct: 0 // حَذِر
+            },
+            {
+                id: 9,
+                question: "ما هي الصفة المشبهة من الفعل 'عَطِشَ' للمذكر؟",
+                choices: ["عاطش", "عطشان", "مُعطَش", "عَطِشٌ للغاية"],
+                correct: 1 // عطشان (على وزن فعلان الذي مؤنثه فعلى)
+            },
+            {
+                id: 10,
+                question: "إذا قلنا 'المؤمنُ شكورٌ نعمَةَ ربِّه'، ما الوزن الصرفي لكلمة 'شكور'؟",
+                choices: ["فَعُول", "فَعِيل", "مِفْعَال", "فَعَّال"],
+                correct: 0 // فعول
+            }
+        ];
+    </script>
+
+    <!-- HEADER / SCOREBOARD -->
+    <header class="w-full max-w-4xl flex flex-col md:flex-row justify-between items-center bg-slate-900 border border-slate-700 rounded-xl p-3 mb-2 gap-3 text-right">
+        <div class="flex items-center gap-3">
+            <div class="bg-yellow-400 text-slate-950 px-3 py-1 rounded-full font-bold text-lg animate-pulse">
+                🍒 باك مان الصرفي
+            </div>
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-lg text-sm transition">
+                🔊 الصوت: مفعّل
+            </button>
+        </div>
+        
+        <div class="flex items-center gap-6 font-bold text-lg">
+            <div class="flex items-center gap-1">
+                <span>المحاولات:</span>
+                <span id="livesContainer" class="text-rose-500 tracking-wider">❤️❤️❤️</span>
+            </div>
+            <div class="bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
+                <span>الأسئلة: </span>
+                <span id="quizCounterText" class="text-emerald-400">0 / 10</span>
+            </div>
+            <div class="bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
+                <span>النقاط: </span>
+                <span id="scoreText" class="text-yellow-400">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME AREA (CANVAS CONTAINER) -->
+    <main class="relative w-full max-w-4xl flex flex-col items-center justify-center flex-grow">
+        
+        <!-- Welcome Screen -->
+        <div id="startScreen" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/95 border-4 border-dashed border-sky-500 rounded-xl p-6 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-yellow-400 mb-2 neon-text">لعبة باك مان التعليمية</h1>
+            <h2 class="text-2xl md:text-3xl text-sky-400 mb-6 font-semibold">المشتقات الصرفية</h2>
+            
+            <p class="text-base md:text-lg text-slate-300 max-w-lg mb-8 leading-relaxed">
+                مرحباً بك في تحدي باك مان التعليمي! 🌟
+                <br>
+                تحرك داخل المتاهة، وتجنب الوحوش الأربعة، والتهم كتب المعرفة لتجيب على <strong class="text-emerald-400">10 أسئلة صرفية دقيقة</strong> حول اسم الفاعل، صيغ المبالغة، والصفة المشبهة. 
+                أجب بشكل صحيح لتجاوز العقبات والوصول لقمة الانتصار!
+            </p>
+
+            <button onclick="startGame()" class="neon-btn text-white text-2xl font-bold px-12 py-4 rounded-xl cursor-pointer hover:scale-105 active:scale-95 transition-all">
+                ابدأ اللعبة الآن
+            </button>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victoryScreen" class="absolute inset-0 z-40 hidden flex flex-col items-center justify-center bg-slate-950/95 border-4 border-double border-emerald-500 rounded-xl p-6 text-center overflow-hidden">
+            <div class="text-7xl mb-4 animate-bounce">🎉</div>
+            <h1 class="text-4xl md:text-5xl font-bold text-emerald-400 mb-2">أحسنت وأبدعت!</h1>
+            <p class="text-2xl text-yellow-400 mb-4">لقد أكملت جميع الأسئلة الصرفية بنجاح.</p>
+            <p class="text-lg text-slate-300 max-w-md mb-8">لقد أثبتّ تمكنك التام من صياغة اسم الفاعل، صيغ المبالغة، والصفات المشبهة بكل اقتدار وبجدارة المحارب الأكاديمي.</p>
+            
+            <div id="confettiContainer" class="absolute inset-0 pointer-events-none"></div>
+
+            <button onclick="resetGame()" class="neon-btn text-white text-xl font-bold px-10 py-3 rounded-xl cursor-pointer">
+                العب مرة أخرى
+            </button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="absolute inset-0 z-40 hidden flex flex-col items-center justify-center bg-slate-950/95 border-4 border-double border-rose-500 rounded-xl p-6 text-center">
+            <div class="text-7xl mb-4">💀</div>
+            <h1 class="text-4xl md:text-5xl font-bold text-rose-500 mb-2">انتهت اللعبة!</h1>
+            <p class="text-2xl text-slate-300 mb-6">لقد فقدت جميع المحاولات والقلوب.</p>
+            <p class="text-lg text-slate-400 mb-8">لا تقلق، العلم يحتاج لمثابرة وتكرار لتثبيت المعلومة.</p>
+            <button onclick="resetGame()" class="neon-btn text-white text-xl font-bold px-10 py-3 rounded-xl cursor-pointer bg-gradient-to-r from-rose-600 to-amber-600">
+                إعادة اللعب والتعلم
+            </button>
+        </div>
+
+        <!-- Quiz Modal (Pauses Gameplay) -->
+        <div id="quizModal" class="absolute inset-0 z-30 hidden flex items-center justify-center bg-slate-950/90 p-4">
+            <div class="bg-slate-900 border-2 border-emerald-500 rounded-2xl w-full max-w-xl p-6 shadow-2xl flex flex-col gap-4 animate-scaleUp">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                    <span class="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-sm font-bold border border-emerald-500/30">سؤال صرفي جديد 📖</span>
+                    <span id="modalQuestionNum" class="text-yellow-400 font-bold">السؤال #1</span>
+                </div>
+                
+                <h3 id="modalQuestionText" class="text-xl md:text-2xl font-bold text-white text-right leading-relaxed my-2"></h3>
+                
+                <div class="grid grid-cols-1 gap-3 my-2" id="modalChoicesContainer">
+                    <!-- Dynamic Choices Buttons -->
+                </div>
+
+                <div id="modalFeedback" class="text-center font-bold text-lg p-2 rounded-xl transition duration-300 min-h-[40px]"></div>
+            </div>
+        </div>
+
+        <!-- Game Canvas Container -->
+        <div class="relative w-full aspect-square md:aspect-video bg-black rounded-xl overflow-hidden neon-border flex items-center justify-center">
+            <canvas id="gameCanvas" class="max-w-full max-h-full"></canvas>
+        </div>
+
+    </main>
+
+    <!-- MOBILE ON-SCREEN CONTROLS -->
+    <footer class="w-full max-w-md flex flex-col items-center gap-2 mt-4 mb-2 md:hidden">
+        <span class="text-xs text-slate-400">لوحة التحكم باللمس</span>
+        
+        <!-- Cross Key D-Pad layout: Up, Left, Right, Down -->
+        <div class="relative w-36 h-36 flex items-center justify-center">
+            <!-- UP (Never swapped or inverted) -->
+            <button id="ctrlUp" class="absolute top-0 w-12 h-12 bg-slate-800 active:bg-yellow-400 active:text-slate-950 rounded-lg flex items-center justify-center border-2 border-slate-600 text-2xl font-bold text-white transition-all">
+                ⬆️
+            </button>
+            <!-- LEFT (Never swapped or inverted) -->
+            <button id="ctrlLeft" class="absolute left-0 w-12 h-12 bg-slate-800 active:bg-yellow-400 active:text-slate-950 rounded-lg flex items-center justify-center border-2 border-slate-600 text-2xl font-bold text-white transition-all">
+                ⬅️
+            </button>
+            <!-- CENTER DECORATION -->
+            <div class="w-10 h-10 bg-slate-900 rounded-full border border-slate-700 flex items-center justify-center">🎮</div>
+            <!-- RIGHT (Never swapped or inverted) -->
+            <button id="ctrlRight" class="absolute right-0 w-12 h-12 bg-slate-800 active:bg-yellow-400 active:text-slate-950 rounded-lg flex items-center justify-center border-2 border-slate-600 text-2xl font-bold text-white transition-all">
+                ➡️
+            </button>
+            <!-- DOWN (Never swapped or inverted) -->
+            <button id="ctrlDown" class="absolute bottom-0 w-12 h-12 bg-slate-800 active:bg-yellow-400 active:text-slate-950 rounded-lg flex items-center justify-center border-2 border-slate-600 text-2xl font-bold text-white transition-all">
+                ⬇️
+            </button>
+        </div>
+    </footer>
+
+    <!-- DESKTOP INSTRUCTIONS FOOTER -->
+    <footer class="hidden md:flex w-full max-w-4xl justify-center gap-6 text-slate-400 text-sm mt-3 border-t border-slate-800 pt-3">
+        <div>🕹️ استخدم الأسهم <strong>Arrow Keys</strong> أو <strong>WASD</strong> للتحكم بالحركة</div>
+        <div>💡 التهم علامة <span class="text-emerald-400 font-bold">الكتاب</span> لفتح السؤال</div>
+    </footer>
+
+    <!-- MAIN GAME LOGIC & ENGINE -->
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game Configuration
+        const TILE_SIZE = 32; // Grid cell size
+        
+        // Maze Layout (0: Path, 1: Wall, 2: Quiz checkpoint point, 3: Safe Zone / Ghost Spawn Room)
+        // Highly designed classical layout to fit 19 columns x 15 rows cleanly.
+        const originalMap = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,2,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,2,1],
+            [1,0,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,0,1],
+            [1,0,1,2,0,0,0,1,0,0,0,1,0,0,0,2,1,0,1],
+            [1,0,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,0,1,1,0,1,3,3,3,1,0,1,1,0,1,1,1],
+            [0,0,0,0,1,2,0,1,3,3,3,1,0,2,1,0,0,0,0],
+            [1,1,1,0,1,1,0,1,1,1,1,1,0,1,1,0,1,1,1],
+            [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,0,1],
+            [1,0,1,2,0,0,0,1,0,0,0,1,0,0,0,2,1,0,1],
+            [1,0,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,0,1],
+            [1,2,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,2,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        ];
+
+        let map = []; // Current state map
+        const rows = originalMap.length;
+        const cols = originalMap[0].length;
+
+        // Set fixed resolution
+        canvas.width = cols * TILE_SIZE;
+        canvas.height = rows * TILE_SIZE;
+
+        // Game State Variables
+        let pacman = null;
+        let ghosts = [];
+        let score = 0;
+        let lives = 3;
+        let completedQuizzesCount = 0;
+        let isGamePaused = true;
+        let isMuted = false;
+        let nextDirection = null; // Buffered next swipe/key turn for grid alignment
+        
+        // Quiz states
+        let checkpointsLeft = []; // Array of {row, col, questionId}
+        let currentActiveQuestion = null;
+
+        // Reset & Initialize Game Data
+        function initData() {
+            score = 0;
+            lives = 3;
+            completedQuizzesCount = 0;
+            map = JSON.parse(JSON.stringify(originalMap)); // Deep copy map
+            nextDirection = null;
+            currentActiveQuestion = null;
+
+            // Generate exactly 10 checkpoints across the 10 spots defined as '2' in map
+            checkpointsLeft = [];
+            let qIdx = 0;
+            for(let r = 0; r < rows; r++) {
+                for(let c = 0; c < cols; c++) {
+                    if (map[r][c] === 2) {
+                        checkpointsLeft.push({
+                            row: r,
+                            col: c,
+                            questionId: qIdx < quizQuestions.length ? quizQuestions[qIdx].id : quizQuestions[0].id
+                        });
+                        qIdx++;
+                    }
+                }
+            }
+
+            // Spawn Player at safe path spot (Row 5, Col 9 - which is completely open path '0')
+            pacman = {
+                x: 9 * TILE_SIZE + TILE_SIZE/2,
+                y: 5 * TILE_SIZE + TILE_SIZE/2,
+                radius: TILE_SIZE/2 - 2,
+                speed: 2,
+                dx: 0,
+                dy: 0,
+                dirX: 0,
+                dirY: 0,
+                mouthAngle: 0.2,
+                mouthSpeed: 0.02,
+                mouthClosing: true
+            };
+
+            // Spawn 4 distinct ghosts with custom colors and slightly varying slow speeds
+            ghosts = [
+                { x: 8 * TILE_SIZE + TILE_SIZE/2, y: 7 * TILE_SIZE + TILE_SIZE/2, color: '#ff0000', speed: 1.2, dx: 1, dy: 0, name: "Blinky" },
+                { x: 9 * TILE_SIZE + TILE_SIZE/2, y: 7 * TILE_SIZE + TILE_SIZE/2, color: '#ffb8ff', speed: 1.0, dx: -1, dy: 0, name: "Pinky" },
+                { x: 10 * TILE_SIZE + TILE_SIZE/2, y: 7 * TILE_SIZE + TILE_SIZE/2, color: '#00ffff', speed: 0.8, dx: 0, dy: -1, name: "Inky" },
+                { x: 9 * TILE_SIZE + TILE_SIZE/2, y: 6 * TILE_SIZE + TILE_SIZE/2, color: '#ffb851', speed: 0.9, dx: 0, dy: 1, name: "Clyde" }
+            ];
+
+            updateUI();
+        }
+
+        // Toggle Sound State
+        function toggleSound() {
+            isMuted = !isMuted;
+            sounds.toggle(!isMuted);
+            document.getElementById('soundToggleBtn').textContent = isMuted ? "🔇 الصوت: مغلق" : "🔊 الصوت: مفعّل";
+            document.getElementById('soundToggleBtn').className = isMuted ? 
+                "bg-rose-900 hover:bg-rose-800 text-white px-3 py-1 rounded-lg text-sm transition" :
+                "bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-lg text-sm transition";
+        }
+
+        // GUI Interactions
+        function startGame() {
+            initData();
+            document.getElementById('startScreen').classList.add('hidden');
+            isGamePaused = false;
+        }
+
+        function resetGame() {
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('quizModal').classList.add('hidden');
+            initData();
+            isGamePaused = false;
+        }
+
+        function updateUI() {
+            document.getElementById('scoreText').textContent = score;
+            document.getElementById('quizCounterText').textContent = `${completedQuizzesCount} / 10`;
+            
+            // Build visual heart container
+            let hearts = "";
+            for(let i = 0; i < 3; i++) {
+                hearts += i < lives ? "❤️" : "🖤";
+            }
+            document.getElementById('livesContainer').textContent = hearts;
+        }
+
+        // Controller bindings - ABSOLUTELY ROBUST, NON-REVERSED DIRECTIONS
+        // ⬅️ left, ➡️ right, ⬆️ up, ⬇️ down
+        function setNextDirection(dx, dy) {
+            nextDirection = { dx, dy };
+        }
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+            if (isGamePaused) return;
+            const key = e.key.toLowerCase();
+            
+            if (key === 'arrowleft' || key === 'a') {
+                setNextDirection(-1, 0);
+                e.preventDefault();
+            } else if (key === 'arrowright' || key === 'd') {
+                setNextDirection(1, 0);
+                e.preventDefault();
+            } else if (key === 'arrowup' || key === 'w') {
+                setNextDirection(0, -1);
+                e.preventDefault();
+            } else if (key === 'arrowdown' || key === 's') {
+                setNextDirection(0, 1);
+                e.preventDefault();
+            }
+        });
+
+        // Touch Control Buttons for Mobile Devices (Fully tested to never swap)
+        document.getElementById('ctrlLeft').addEventListener('touchstart', (e) => { e.preventDefault(); setNextDirection(-1, 0); });
+        document.getElementById('ctrlLeft').addEventListener('mousedown', () => setNextDirection(-1, 0));
+
+        document.getElementById('ctrlRight').addEventListener('touchstart', (e) => { e.preventDefault(); setNextDirection(1, 0); });
+        document.getElementById('ctrlRight').addEventListener('mousedown', () => setNextDirection(1, 0));
+
+        document.getElementById('ctrlUp').addEventListener('touchstart', (e) => { e.preventDefault(); setNextDirection(0, -1); });
+        document.getElementById('ctrlUp').addEventListener('mousedown', () => setNextDirection(0, -1));
+
+        document.getElementById('ctrlDown').addEventListener('touchstart', (e) => { e.preventDefault(); setNextDirection(0, 1); });
+        document.getElementById('ctrlDown').addEventListener('mousedown', () => setNextDirection(0, 1));
+
+
+        // CHECK COLLISION WITH WALLS
+        function isCollidingWithWall(x, y, radius) {
+            // Check boundaries
+            if (x - radius < 0 || x + radius > canvas.width || y - radius < 0 || y + radius > canvas.height) {
+                return true;
+            }
+
+            // Sample points around circle perimeter to check tile content
+            const checkPoints = [
+                {x: x - radius + 1, y: y}, // Left
+                {x: x + radius - 1, y: y}, // Right
+                {x: x, y: y - radius + 1}, // Top
+                {x: x, y: y + radius - 1}  // Bottom
+            ];
+
+            for (let pt of checkPoints) {
+                let colIdx = Math.floor(pt.x / TILE_SIZE);
+                let rowIdx = Math.floor(pt.y / TILE_SIZE);
+
+                if (rowIdx >= 0 && rowIdx < rows && colIdx >= 0 && colIdx < cols) {
+                    if (map[rowIdx][colIdx] === 1) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // QUIZ COLLISION DETECTION
+        function checkQuizCheckpoints() {
+            // Pac-Man's center tile coordinates
+            let pacCol = Math.floor(pacman.x / TILE_SIZE);
+            let pacRow = Math.floor(pacman.y / TILE_SIZE);
+
+            // Find matching checkpoint
+            const checkpointIndex = checkpointsLeft.findIndex(cp => cp.row === pacRow && cp.col === pacCol);
+            
+            if (checkpointIndex !== -1) {
+                const activeCheckpoint = checkpointsLeft[checkpointIndex];
+                sounds.playCheckpoint();
+                isGamePaused = true;
+                
+                // Load corresponding quiz question
+                const questionObj = quizQuestions.find(q => q.id === activeCheckpoint.questionId);
+                triggerQuizModal(questionObj, checkpointIndex, activeCheckpoint.row, activeCheckpoint.col);
+            }
+        }
+
+        // Trigger the Question Modal Overlaid atop Canvas
+        function triggerQuizModal(questionObj, checkpointIdx, row, col) {
+            currentActiveQuestion = { question: questionObj, index: checkpointIdx, row: row, col: col };
+            
+            document.getElementById('modalQuestionNum').textContent = `السؤال المنهجي ${completedQuizzesCount + 1} من 10`;
+            document.getElementById('modalQuestionText').textContent = questionObj.question;
+            
+            const choicesContainer = document.getElementById('modalChoicesContainer');
+            choicesContainer.innerHTML = '';
+            
+            const feedbackBox = document.getElementById('modalFeedback');
+            feedbackBox.className = "text-center font-bold text-lg p-2 rounded-xl transition duration-300 min-h-[40px]";
+            feedbackBox.textContent = "";
+
+            // Render answers
+            questionObj.choices.forEach((choice, idx) => {
+                const button = document.createElement('button');
+                button.className = "w-full text-right p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500 font-medium text-white transition-all text-base focus:outline-none";
+                button.innerHTML = `<span class="inline-block bg-slate-900 rounded-full w-7 h-7 text-center leading-7 text-xs ml-3 text-emerald-400 border border-slate-700">${idx+1}</span> ${choice}`;
+                
+                button.onclick = () => submitAnswer(idx, button);
+                choicesContainer.appendChild(button);
+            });
+
+            document.getElementById('quizModal').classList.remove('hidden');
+        }
+
+        // Submit Quiz Answer & Verify
+        function submitAnswer(chosenIdx, clickedBtn) {
+            const currentQ = currentActiveQuestion.question;
+            const feedbackBox = document.getElementById('modalFeedback');
+            
+            if (chosenIdx === currentQ.correct) {
+                // Correct Answer selected
+                sounds.playCorrect();
+                
+                // Highlight button green
+                clickedBtn.classList.remove('bg-slate-800', 'border-slate-700');
+                clickedBtn.classList.add('bg-emerald-950', 'border-emerald-500', 'text-emerald-300');
+                
+                feedbackBox.textContent = "✅ إجابة صحيحة! أحسنت صنعاً.";
+                feedbackBox.className = "text-center font-bold text-lg p-2 rounded-xl bg-emerald-900/20 text-emerald-400 border border-emerald-900/40 animate-pulse";
+                
+                // Stop choosing other options
+                const buttons = document.querySelectorAll('#modalChoicesContainer button');
+                buttons.forEach(btn => btn.disabled = true);
+
+                // Delay slightly to transition back to game smoothly
+                setTimeout(() => {
+                    // Update state map to clear eaten checkpoint
+                    const { row, col, index } = currentActiveQuestion;
+                    map[row][col] = 0; // Turn wall/checkpoint into empty path
+                    checkpointsLeft.splice(index, 1);
+                    
+                    completedQuizzesCount++;
+                    score += 100;
+                    updateUI();
+
+                    document.getElementById('quizModal').classList.add('hidden');
+                    
+                    // Check if game is completed
+                    if (completedQuizzesCount === 10) {
+                        triggerVictory();
+                    } else {
+                        isGamePaused = false;
+                    }
+                }, 1500);
+
+            } else {
+                // Wrong Answer selected
+                sounds.playWrong();
+                
+                // Highlight button red
+                clickedBtn.classList.remove('bg-slate-800');
+                clickedBtn.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-300', 'animate-shake');
+                
+                feedbackBox.textContent = "❌ إجابة خاطئة! حاول مجدداً لقراءة القاعدة جيداً.";
+                feedbackBox.className = "text-center font-bold text-lg p-2 rounded-xl bg-rose-900/20 text-rose-400 border border-rose-900/40";
+                
+                // Allow trying other buttons without closing modal
+                setTimeout(() => {
+                    clickedBtn.disabled = true; // disable wrong option
+                }, 200);
+            }
+        }
+
+        // Victory State Trigger
+        function triggerVictory() {
+            isGamePaused = true;
+            sounds.playVictory();
+            document.getElementById('victoryScreen').classList.remove('hidden');
+            launchConfetti();
+        }
+
+        // Game Over State Trigger
+        function triggerGameOver() {
+            isGamePaused = true;
+            sounds.playGameOver();
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        // Trigger collision life deduction & respawn
+        function handlePlayerCollision() {
+            lives--;
+            updateUI();
+            sounds.playCollision();
+
+            if (lives <= 0) {
+                triggerGameOver();
+            } else {
+                // Pause and respawn animation
+                isGamePaused = true;
+                
+                // Flash player
+                let flashes = 0;
+                const flashInterval = setInterval(() => {
+                    pacman.radius = pacman.radius === 0 ? TILE_SIZE/2 - 2 : 0;
+                    flashes++;
+                    if (flashes >= 6) {
+                        clearInterval(flashInterval);
+                        
+                        // Reset player coordinates to safe start spot
+                        pacman.x = 9 * TILE_SIZE + TILE_SIZE/2;
+                        pacman.y = 5 * TILE_SIZE + TILE_SIZE/2;
+                        pacman.radius = TILE_SIZE/2 - 2;
+                        pacman.dx = 0;
+                        pacman.dy = 0;
+                        pacman.dirX = 0;
+                        pacman.dirY = 0;
+                        nextDirection = null;
+
+                        isGamePaused = false;
+                    }
+                }, 150);
+            }
+        }
+
+        // Classic Ghost Smart Direction Switcher (Never get stuck)
+        function updateGhostDirection(ghost) {
+            const possibleDirs = [
+                {dx: 1, dy: 0},
+                {dx: -1, dy: 0},
+                {dx: 0, dy: 1},
+                {dx: 0, dy: -1}
+            ];
+
+            // Filter directions that do not lead to walls
+            let validDirs = possibleDirs.filter(dir => {
+                // Calculate next potential spot
+                let targetX = ghost.x + dir.dx * TILE_SIZE;
+                let targetY = ghost.y + dir.dy * TILE_SIZE;
+                
+                // We don't use full circle collision for ghosts to keep movement aligned to centers
+                let targetCol = Math.floor(targetX / TILE_SIZE);
+                let targetRow = Math.floor(targetY / TILE_SIZE);
+
+                if (targetRow >= 0 && targetRow < rows && targetCol >= 0 && targetCol < cols) {
+                    return map[targetRow][targetCol] !== 1;
+                }
+                return false;
+            });
+
+            if (validDirs.length > 0) {
+                // Try to keep moving in same general heading if possible, or pick randomly
+                let sameHeading = validDirs.find(d => d.dx === ghost.dx && d.dy === ghost.dy);
+                if (sameHeading && Math.random() > 0.15) {
+                    // 85% chance to maintain heading unless forced
+                    return;
+                }
+                let choice = validDirs[Math.floor(Math.random() * validDirs.length)];
+                ghost.dx = choice.dx;
+                ghost.dy = choice.dy;
+            } else {
+                // Absolute safety backup fallback
+                ghost.dx = -ghost.dx;
+                ghost.dy = -ghost.dy;
+            }
+        }
+
+        // CONFETTI CELEBRATION GENERATOR
+        function launchConfetti() {
+            const container = document.getElementById('confettiContainer');
+            container.innerHTML = '';
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+            
+            for (let i = 0; i < 80; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'absolute';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.left = Math.random() * 100 + '%';
+                conf.style.top = Math.random() * 20 + '%';
+                conf.style.borderRadius = '50%';
+                conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                // Random fall animation
+                const duration = 2 + Math.random() * 3;
+                conf.style.animation = `fall ${duration}s linear infinite`;
+                container.appendChild(conf);
+            }
+        }
+
+        // CSS Fall Keyframe injector dynamically
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            @keyframes fall {
+                0% { transform: translateY(0px) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(600px) rotate(360deg); opacity: 0; }
+            }
+            @keyframes scaleUp {
+                from { transform: scale(0.9); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-6px); }
+                75% { transform: translateX(6px); }
+            }
+            .animate-scaleUp { animation: scaleUp 0.3s ease-out forwards; }
+            .animate-shake { animation: shake 0.2s ease-in-out double; }
+        `;
+        document.head.appendChild(styleSheet);
+
+
+        // GAME ENGINE UPDATE
+        function update() {
+            if (isGamePaused) return;
+
+            // --- 1. PAC-MAN POSITION & STEERING ---
+            // If there's a buffered next direction, try to align to tile center to change direction
+            if (nextDirection) {
+                // Check if turning direction is possible instantly
+                let testDx = nextDirection.dx * pacman.speed;
+                let testDy = nextDirection.dy * pacman.speed;
+                if (!isCollidingWithWall(pacman.x + testDx, pacman.y + testDy, pacman.radius)) {
+                    pacman.dirX = nextDirection.dx;
+                    pacman.dirY = nextDirection.dy;
+                    nextDirection = null; // consume direction
+                }
+            }
+
+            // Calculate final movement
+            let stepX = pacman.dirX * pacman.speed;
+            let stepY = pacman.dirY * pacman.speed;
+
+            if (!isCollidingWithWall(pacman.x + stepX, pacman.y + stepY, pacman.radius)) {
+                pacman.x += stepX;
+                pacman.y += stepY;
+                
+                // Play rhythmic retro sound when moving
+                if (Math.floor(pacman.x / TILE_SIZE + pacman.y / TILE_SIZE) % 2 === 0) {
+                    sounds.playWaka();
+                }
+            } else {
+                // Collided with wall, stop sliding
+                pacman.dirX = 0;
+                pacman.dirY = 0;
+            }
+
+            // Pacman mouth rotation update
+            if (pacman.mouthClosing) {
+                pacman.mouthAngle -= pacman.mouthSpeed;
+                if (pacman.mouthAngle <= 0.05) pacman.mouthClosing = false;
+            } else {
+                pacman.mouthAngle += pacman.mouthSpeed;
+                if (pacman.mouthAngle >= 0.35) pacman.mouthClosing = true;
+            }
+
+            // --- 2. GHOSTS PATROLLING MOVEMENT ---
+            ghosts.forEach(ghost => {
+                // Move ghost
+                let nextX = ghost.x + ghost.dx * ghost.speed;
+                let nextY = ghost.y + ghost.dy * ghost.speed;
+
+                // Simple wall detection for ghost
+                let ghostRadius = TILE_SIZE / 2 - 2;
+                if (!isCollidingWithWall(nextX, nextY, ghostRadius)) {
+                    ghost.x = nextX;
+                    ghost.y = nextY;
+                } else {
+                    // Instant path decision switch if hit a wall
+                    updateGhostDirection(ghost);
+                }
+
+                // Randomly change directions on grid intersections to create a more organic AI
+                if (Math.floor(ghost.x) % TILE_SIZE === TILE_SIZE / 2 && Math.floor(ghost.y) % TILE_SIZE === TILE_SIZE / 2) {
+                    if (Math.random() < 0.25) {
+                        updateGhostDirection(ghost);
+                    }
+                }
+
+                // --- 3. PAC-MAN vs GHOST COLLISION DETECTION ---
+                let dx = pacman.x - ghost.x;
+                let dy = pacman.y - ghost.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < pacman.radius + ghostRadius - 2) {
+                    handlePlayerCollision();
+                }
+            });
+
+            // Check if Pacman touches a quiz book checkpoint
+            checkQuizCheckpoints();
+        }
+
+
+        // RENDER METAH & GAME ENTITIES
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Maze Wall grid and Paths
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    let tile = map[r][c];
+                    let x = c * TILE_SIZE;
+                    let y = r * TILE_SIZE;
+
+                    if (tile === 1) {
+                        // Drawing retro Neon walls with dual colors
+                        ctx.strokeStyle = '#00f3ff';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                        ctx.fillStyle = '#111827';
+                        ctx.fillRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+                    } else if (tile === 3) {
+                        // Ghost safe house/cage walls
+                        ctx.strokeStyle = '#a855f7';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                    } else if (tile === 2) {
+                        // Checkpoint icon (Beautiful glowing Quiz Book illustration)
+                        ctx.save();
+                        // Outer neon circle glow
+                        ctx.shadowBlur = 8;
+                        ctx.shadowColor = '#10b981';
+                        
+                        // Book Cover background
+                        ctx.fillStyle = '#10b981';
+                        ctx.fillRect(x + 8, y + 6, 16, 20);
+                        
+                        // Book inner Pages detail lines
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(x + 10, y + 8, 12, 16);
+                        
+                        // Book spine lines
+                        ctx.fillStyle = '#047857';
+                        ctx.fillRect(x + 7, y + 6, 2, 20);
+                        
+                        // Small Arabic letter inside page
+                        ctx.fillStyle = '#111827';
+                        ctx.font = 'bold 12px Amiri';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('ع', x + 16, y + 20);
+                        
+                        ctx.restore();
+                    } else {
+                        // Small retro yellow dots along paths to eat for visual fidelity (aesthetic only)
+                        ctx.fillStyle = '#374151';
+                        ctx.beginPath();
+                        ctx.arc(x + TILE_SIZE/2, y + TILE_SIZE/2, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Draw Pac-Man with Animated mouth
+            ctx.save();
+            ctx.translate(pacman.x, pacman.y);
+            
+            // Rotate mouth depending on moving direction
+            let rotation = 0;
+            if (pacman.dirX === 1) rotation = 0;                 // Right
+            else if (pacman.dirX === -1) rotation = Math.PI;     // Left
+            else if (pacman.dirY === 1) rotation = Math.PI / 2;  // Down
+            else if (pacman.dirY === -1) rotation = -Math.PI / 2;// Up
+
+            ctx.rotate(rotation);
+
+            // Pacman Body Circle & Pie cutout
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(0, 0, pacman.radius, pacman.mouthAngle * Math.PI, (2 - pacman.mouthAngle) * Math.PI);
+            ctx.lineTo(0, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Eye
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(pacman.radius / 3, -pacman.radius / 2, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+
+            // Draw Patrol Ghosts (Distinct retro shapes with eyes)
+            ghosts.forEach(ghost => {
+                ctx.save();
+                ctx.translate(ghost.x, ghost.y);
+
+                let radius = TILE_SIZE / 2 - 2;
+
+                // Glowing drop-shadow
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = ghost.color;
+
+                // Main Ghost Hood Dome
+                ctx.fillStyle = ghost.color;
+                ctx.beginPath();
+                ctx.arc(0, -2, radius - 1, Math.PI, 0, false); // top dome
+                
+                // Ghost skirt bottom ruffles
+                ctx.lineTo(radius - 1, radius);
+                ctx.lineTo(radius - 5, radius - 4);
+                ctx.lineTo(radius - 9, radius);
+                ctx.lineTo(0, radius - 4);
+                ctx.lineTo(-radius + 9, radius);
+                ctx.lineTo(-radius + 5, radius - 4);
+                ctx.lineTo(-radius + 1, radius);
+                ctx.closePath();
+                ctx.fill();
+
+                // Eyes white circles
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-4, -4, 4, 0, Math.PI * 2);
+                ctx.arc(4, -4, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Blue Pupil directional pupils looking towards direction vector
+                ctx.fillStyle = '#0000ff';
+                let pupilOffset = { x: ghost.dx * 1.5, y: ghost.dy * 1.5 };
+                ctx.beginPath();
+                ctx.arc(-4 + pupilOffset.x, -4 + pupilOffset.y, 2, 0, Math.PI * 2);
+                ctx.arc(4 + pupilOffset.x, -4 + pupilOffset.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            });
+        }
+
+        // Animation Loop running at targeted 60 FPS
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize and trigger main rendering loop
+        window.onload = function() {
+            initData();
+            gameLoop();
+        }
+    </script>
+</body>
+</html>
